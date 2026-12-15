@@ -1,0 +1,20 @@
+{
+  "domain": "ptfield",
+  "name": "Power Tech Field",
+  "codeowners": [
+    "@powertbs"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "file_upload",
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/powertbs/ha-power-tech-field",
+  "integration_type": "hub",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/powertbs/ha-power-tech-field/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

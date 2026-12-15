@@ -1,0 +1,114 @@
+punch:
+  name: Punch with PIN
+  description: Clock the employee with this keypad PIN in, out, or to/from lunch.
+  fields:
+    pin:
+      name: PIN
+      required: true
+      example: "1234"
+      selector:
+        text:
+          type: password
+    action:
+      name: Action
+      default: toggle
+      selector:
+        select:
+          options: ["toggle", "in", "out", "lunch_start", "lunch_end"]
+
+keypad:
+  name: Keypad press
+  description: Press a key on the kiosk. A full 4-digit PIN shows that employee's screen; clock_in / clock_out / lunch_start / lunch_end then punch them.
+  fields:
+    key:
+      name: Key
+      required: true
+      example: "5"
+      selector:
+        select:
+          options: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "clear", "enter", "cancel", "clock_in", "clock_out", "lunch_start", "lunch_end", "open", "wake"]
+
+clock_in:
+  name: Clock in employee
+  description: Clock someone in (or switch them if they're already working). Name them by employee_id, or employee_ref (their Odoo employee id).
+  fields:
+    employee_id:
+      name: Employee ID
+      description: The time clock's id (an attribute on the employee's entities).
+      selector:
+        text:
+    employee_ref:
+      name: Odoo employee ID
+      selector:
+        text:
+    kind:
+      name: What
+      description: Office or shop by default (see General settings). Travel, or ticket with a ticket number.
+      selector:
+        select:
+          options: ["office", "shop", "travel", "ticket"]
+    ticket_ref:
+      name: Ticket (Odoo id)
+      selector:
+        text:
+
+switch:
+  name: Switch employee
+  description: Move someone who is clocked in to something else (travel, office, a ticket). One clock, so their day keeps going.
+  fields:
+    employee_id:
+      name: Employee ID
+      selector:
+        text:
+    employee_ref:
+      name: Odoo employee ID
+      selector:
+        text:
+    kind:
+      name: What
+      selector:
+        select:
+          options: ["office", "shop", "travel", "ticket"]
+    ticket_ref:
+      name: Ticket (Odoo id)
+      selector:
+        text:
+
+clock_out:
+  name: Clock out employee
+  description: End someone's day.
+  fields:
+    employee_id:
+      name: Employee ID
+      selector:
+        text:
+    employee_ref:
+      name: Odoo employee ID
+      selector:
+        text:
+
+start_lunch:
+  name: Start lunch
+  description: Put someone on lunch.
+  fields:
+    employee_id:
+      name: Employee ID
+      selector:
+        text:
+    employee_ref:
+      name: Odoo employee ID
+      selector:
+        text:
+
+end_lunch:
+  name: End lunch
+  description: Bring someone back from lunch.
+  fields:
+    employee_id:
+      name: Employee ID
+      selector:
+        text:
+    employee_ref:
+      name: Odoo employee ID
+      selector:
+        text:

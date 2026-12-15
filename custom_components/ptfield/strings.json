@@ -1,0 +1,123 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect Power Tech Field",
+        "description": "Enter your time clock's address and an API key.\n\nMake the key on the time clock website: **Settings → API keys & webhooks → New key**. Name it \"Home Assistant\" and tick **read** and **clock**. The key is shown once and starts with `ptfk_`.",
+        "data": {
+          "url": "Time clock address",
+          "api_key": "API key"
+        },
+        "data_description": {
+          "url": "For example https://field.powertbs.com"
+        }
+      },
+      "reauth_confirm": {
+        "title": "API key not accepted",
+        "description": "The time clock at {url} refused the saved key (it may have been turned off). Make a new key under Settings → API keys & webhooks and paste it here.",
+        "data": {
+          "api_key": "New API key"
+        }
+      }
+    },
+    "error": {
+      "invalid_key_format": "That doesn't look like a time clock API key. Keys start with ptfk_.",
+      "invalid_auth": "The time clock refused that key, or it doesn't have the read permission.",
+      "cannot_connect": "Could not reach the time clock at that address.",
+      "unknown": "Unexpected error, check the Home Assistant log."
+    },
+    "abort": {
+      "already_configured": "This time clock is already connected.",
+      "reauth_successful": "API key updated.",
+      "single_instance_allowed": "Power Tech Field is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Power Tech Field options",
+        "menu_options": {
+          "api": "Connection (address and API key)",
+          "pins": "Keypad PINs",
+          "photos": "Employee photos",
+          "genders": "Male / female (placeholder pictures)",
+          "settings": "General settings"
+        }
+      },
+      "api": {
+        "title": "Connection",
+        "description": "Connected with the key ending in **{key_end}**. Leave the key empty to keep it.",
+        "data": {
+          "url": "Time clock address",
+          "api_key": "New API key"
+        }
+      },
+      "pins": {
+        "title": "Keypad PINs",
+        "description": "Give each person who clocks in on the office dashboard a unique 4-digit PIN. Leave blank for anyone who shouldn't use the keypad."
+      },
+      "photos": {
+        "title": "Employee photos",
+        "description": "Pick an employee and upload the photo shown on the keypad and the Who's In card. Square photos look best.",
+        "data": {
+          "employee": "Employee",
+          "photo": "Photo (JPG, PNG or WebP)",
+          "remove": "Remove this employee's photo"
+        }
+      },
+      "genders": {
+        "title": "Male / female",
+        "description": "Picks the placeholder picture for people without a photo."
+      },
+      "settings": {
+        "title": "General settings",
+        "data": {
+          "keypad_kind": "A keypad clock-in records",
+          "scan_interval": "Also refresh every",
+          "gps_max_age": "Hide locations older than"
+        },
+        "data_description": {
+          "scan_interval": "Changes arrive right away over the live feed; this is a backup."
+        }
+      }
+    },
+    "error": {
+      "pin_invalid": "PINs must be exactly 4 digits: {names}",
+      "pin_duplicate": "Each PIN must be unique: {names}",
+      "no_photo": "Choose a photo to upload, or tick Remove.",
+      "bad_image": "Use a JPG, PNG or WebP image.",
+      "invalid_key_format": "That doesn't look like a time clock API key. Keys start with ptfk_.",
+      "invalid_auth": "The time clock refused that key, or it doesn't have the read permission.",
+      "cannot_connect": "Could not reach the time clock at that address.",
+      "unknown": "Unexpected error, check the Home Assistant log."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "on_the_clock": { "name": "On the clock" }
+    },
+    "button": {
+      "clock_in": { "name": "Clock in" },
+      "clock_out": { "name": "Clock out" },
+      "start_lunch": { "name": "Start lunch" },
+      "end_lunch": { "name": "End lunch" }
+    },
+    "device_tracker": {
+      "location": { "name": "Location" }
+    },
+    "sensor": {
+      "status": {
+        "name": "Status",
+        "state": { "in": "Working", "break": "On lunch", "out": "Off the clock" }
+      },
+      "current_job": { "name": "Current job" },
+      "hours_today": { "name": "Hours today" },
+      "hours_this_week": { "name": "Hours this week" },
+      "hours_last_week": { "name": "Hours last week" },
+      "clocked_in": { "name": "Clocked in" },
+      "keypad_display": { "name": "Keypad display" },
+      "kiosk": { "name": "Kiosk" },
+      "last_punch": { "name": "Last punch" }
+    }
+  }
+}
