@@ -38,6 +38,7 @@
         "title": "Power Tech Field options",
         "menu_options": {
           "api": "Connection (address and API key)",
+          "photos": "Replace a photo",
           "settings": "General settings"
         }
       },
@@ -47,6 +48,15 @@
         "data": {
           "url": "Time clock address",
           "api_key": "New API key"
+        }
+      },
+      "photos": {
+        "title": "Replace a photo",
+        "description": "Normally the keypad shows the photo each person set on the time clock (My account or People), or the male / female picture when there's none. A photo you upload here replaces it on this Home Assistant only. Tick the box to go back to their own photo.",
+        "data": {
+          "employee": "Employee",
+          "photo": "New photo",
+          "remove": "Remove the photo set here (go back to their own photo)"
         }
       },
       "settings": {
@@ -64,7 +74,7 @@
     "error": {
       "pin_invalid": "PINs must be exactly 4 digits: {names}",
       "pin_duplicate": "Each PIN must be unique: {names}",
-      "no_photo": "Choose a photo to upload, or tick Remove.",
+      "no_photo": "Choose a photo to upload, or tick the box to go back to their own photo.",
       "bad_image": "Use a JPG, PNG or WebP image.",
       "invalid_key_format": "That doesn't look like a time clock API key. Keys start with ptfk_.",
       "invalid_auth": "The time clock refused that key, or it doesn't have the read permission.",

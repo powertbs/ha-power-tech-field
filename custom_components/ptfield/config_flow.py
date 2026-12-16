@@ -1,4 +1,4 @@
-"""Config + options flow: server address and API key, PINs, photos and settings."""
+"""Config + options flow: server address and API key, photo replacements and settings."""
 from __future__ import annotations
 
 from collections.abc import Mapping
@@ -16,9 +16,13 @@ from homeassistant.config_entries import (
     ConfigFlowResult,
     OptionsFlow,
 )
+from homeassistant.components.file_upload import process_uploaded_file
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
+    FileSelector,
+    FileSelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -128,7 +132,10 @@ class FieldConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class FieldOptionsFlow(OptionsFlow):
-    """Menu: connection and general settings. PINs, photos and male/female are set in People on the time clock."""
+    """Menu: connection, photo replacements and general settings.
+
+    PINs, photos and male/female are set in People (or My account) on the time clock;
+    a photo replaced here wins on this Home Assistant only."""
 
     def _data(self):
         if self.config_entry.state is not ConfigEntryState.LOADED:
@@ -146,8 +153,57 @@ class FieldOptionsFlow(OptionsFlow):
         if self._data() is None:
             return self.async_show_menu(step_id="init", menu_options=["api"])
         return self.async_show_menu(
-            step_id="init", menu_options=["api", "settings"]
+            step_id="init", menu_options=["api", "photos", "settings"]
         )
+
+    async def async_step_photos(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """Replace someone's picture on this Home Assistant, or go back to their own photo."""
+        photos = self.config_entry.runtime_data.photos
+        coordinator = self.config_entry.runtime_data.coordinator
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            uid = str(user_input["employee"])
+            try:
+                if user_input.get("remove"):
+                    await photos.async_remove_override(uid)
+                elif file_id := user_input.get("photo"):
+
+                    def _save() -> None:
+                        with process_uploaded_file(self.hass, file_id) as path:
+                            photos.save_override_sync(uid, path)
+
+                    await self.hass.async_add_executor_job(_save)
+                else:
+                    errors["base"] = "no_photo"
+            except ValueError:
+                errors["base"] = "bad_image"
+            if not errors:
+                await photos.async_scan_overrides()
+                coordinator.async_update_listeners()
+                return self.async_create_entry(data=dict(self.config_entry.options))
+
+        def label(p) -> str:
+            if photos.has_override(p.id):
+                note = "photo replaced here"
+            elif p.photo_version:
+                note = "own photo"
+            else:
+                note = {"female": "female picture", "male": "male picture"}.get(p.gender or "", "no picture set")
+            return f"{self._label(p)} · {note}"
+
+        schema = vol.Schema(
+            {
+                vol.Required("employee"): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[SelectOptionDict(value=p.id, label=label(p)) for p in self._people()],
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional("photo"): FileSelector(FileSelectorConfig(accept="image/jpeg,image/png,image/webp")),
+                vol.Optional("remove", default=False): BooleanSelector(),
+            }
+        )
+        return self.async_show_form(step_id="photos", data_schema=schema, errors=errors)
 
     async def async_step_api(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Change the server address or API key."""

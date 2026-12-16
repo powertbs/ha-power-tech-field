@@ -58,10 +58,14 @@ On the integration, click **Configure**:
 | Menu | What it's for |
 |---|---|
 | **Connection** | Change the address or paste a new API key. |
-| **Keypad PINs** | Give each person who uses the office keypad a 4-digit PIN. Leave it blank for anyone who shouldn't use it. Duplicate PINs are rejected. |
-| **Employee photos** | Upload a JPG/PNG/WebP photo per employee for the keypad and the Who's In card. |
-| **Male / female** | Picks the placeholder picture for people without a photo. |
+| **Replace a photo** | Upload a different picture for someone, on this Home Assistant only. Tick the box to go back to their own photo. |
 | **General settings** | What a keypad clock-in records (**Office** or **Shop**), how often to refresh as a backup to the live feed (default 60 s), and how old a location can be before it's hidden (default 120 min). |
+
+**PINs, photos and male / female** are set on the time clock, not here: each person sets their own keypad PIN and photo under **⚙ → My account**, or the office sets them in **People**. Home Assistant picks up changes within a minute. Which picture the keypad shows:
+
+1. a photo you replaced here (**Replace a photo**), else
+2. the person's own photo from the time clock, else
+3. the male (blue) or female (pink) picture, else a gray one.
 
 ## 5. Add the cards to a dashboard
 
