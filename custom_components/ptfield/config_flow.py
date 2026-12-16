@@ -103,7 +103,12 @@ class FieldConfigFlow(ConfigFlow, domain=DOMAIN):
                 vol.Required(CONF_API_KEY): KEY_SELECTOR,
             }
         )
-        return self.async_show_form(step_id="user", data_schema=schema, errors=errors)
+        return self.async_show_form(
+            step_id="user",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders={"example_url": "https://field.powertbs.com"},
+        )
 
     async def async_step_reauth(self, entry_data: Mapping[str, Any]) -> ConfigFlowResult:
         return await self.async_step_reauth_confirm()
