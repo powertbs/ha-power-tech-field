@@ -86,6 +86,8 @@ class Person:
     gps: GeoPoint | None = None
     first_in: datetime | None = None
     hours_today: float = 0.0
+    gender: str | None = None  # male | female (People on the time clock), for the placeholder picture
+    photo_version: int | None = None  # changes when the photo in People changes
 
     @property
     def first_name(self) -> str:

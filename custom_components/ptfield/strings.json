@@ -38,9 +38,6 @@
         "title": "Power Tech Field options",
         "menu_options": {
           "api": "Connection (address and API key)",
-          "pins": "Keypad PINs",
-          "photos": "Employee photos",
-          "genders": "Male / female (placeholder pictures)",
           "settings": "General settings"
         }
       },
@@ -51,23 +48,6 @@
           "url": "Time clock address",
           "api_key": "New API key"
         }
-      },
-      "pins": {
-        "title": "Keypad PINs",
-        "description": "Give each person who clocks in on the office dashboard a unique 4-digit PIN. Leave blank for anyone who shouldn't use the keypad."
-      },
-      "photos": {
-        "title": "Employee photos",
-        "description": "Pick an employee and upload the photo shown on the keypad and the Who's In card. Square photos look best.",
-        "data": {
-          "employee": "Employee",
-          "photo": "Photo (JPG, PNG or WebP)",
-          "remove": "Remove this employee's photo"
-        }
-      },
-      "genders": {
-        "title": "Male / female",
-        "description": "Picks the placeholder picture for people without a photo."
       },
       "settings": {
         "title": "General settings",
@@ -94,30 +74,62 @@
   },
   "entity": {
     "binary_sensor": {
-      "on_the_clock": { "name": "On the clock" }
+      "on_the_clock": {
+        "name": "On the clock"
+      }
     },
     "button": {
-      "clock_in": { "name": "Clock in" },
-      "clock_out": { "name": "Clock out" },
-      "start_lunch": { "name": "Start lunch" },
-      "end_lunch": { "name": "End lunch" }
+      "clock_in": {
+        "name": "Clock in"
+      },
+      "clock_out": {
+        "name": "Clock out"
+      },
+      "start_lunch": {
+        "name": "Start lunch"
+      },
+      "end_lunch": {
+        "name": "End lunch"
+      }
     },
     "device_tracker": {
-      "location": { "name": "Location" }
+      "location": {
+        "name": "Location"
+      }
     },
     "sensor": {
       "status": {
         "name": "Status",
-        "state": { "in": "Working", "break": "On lunch", "out": "Off the clock" }
+        "state": {
+          "in": "Working",
+          "break": "On lunch",
+          "out": "Off the clock"
+        }
       },
-      "current_job": { "name": "Current job" },
-      "hours_today": { "name": "Hours today" },
-      "hours_this_week": { "name": "Hours this week" },
-      "hours_last_week": { "name": "Hours last week" },
-      "clocked_in": { "name": "Clocked in" },
-      "keypad_display": { "name": "Keypad display" },
-      "kiosk": { "name": "Kiosk" },
-      "last_punch": { "name": "Last punch" }
+      "current_job": {
+        "name": "Current job"
+      },
+      "hours_today": {
+        "name": "Hours today"
+      },
+      "hours_this_week": {
+        "name": "Hours this week"
+      },
+      "hours_last_week": {
+        "name": "Hours last week"
+      },
+      "clocked_in": {
+        "name": "Clocked in"
+      },
+      "keypad_display": {
+        "name": "Keypad display"
+      },
+      "kiosk": {
+        "name": "Kiosk"
+      },
+      "last_punch": {
+        "name": "Last punch"
+      }
     }
   }
 }

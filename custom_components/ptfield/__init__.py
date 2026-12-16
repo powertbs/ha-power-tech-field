@@ -56,7 +56,13 @@ PUNCH_SCHEMA = vol.Schema(
         vol.Optional("action", default=ACTION_TOGGLE): vol.In(ACTIONS),
     }
 )
-KEYPAD_SCHEMA = vol.Schema({vol.Required("key"): vol.In(KEYS)})
+KEYPAD_SCHEMA = vol.Schema(
+    {
+        vol.Required("key"): vol.In(KEYS),
+        vol.Optional("ticket_id"): cv.string,
+        vol.Optional("query"): vol.All(cv.string, vol.Length(max=80)),
+    }
+)
 WHO = {vol.Optional("employee_id"): cv.string, vol.Optional("employee_ref"): cv.string}
 WHO_SCHEMA = vol.All(vol.Schema(WHO), cv.has_at_least_one_key("employee_id", "employee_ref"))
 JOB_SCHEMA = vol.All(
@@ -115,7 +121,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         return result if call.return_response else None
 
     async def _keypad(call: ServiceCall) -> None:
-        await _runtime(hass).punch_clock.async_press(call.data["key"])
+        await _runtime(hass).punch_clock.async_press(
+            call.data["key"], call.data.get("ticket_id"), call.data.get("query")
+        )
 
     opt = SupportsResponse.OPTIONAL
     hass.services.async_register(DOMAIN, SERVICE_PUNCH, _punch, PUNCH_SCHEMA, opt)
@@ -133,9 +141,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: FieldConfigEntry) -> boo
     coordinator = FieldCoordinator(hass, entry, api)
     await coordinator.async_config_entry_first_refresh()
 
-    photos = PhotoStore(hass)
+    photos = PhotoStore(hass, api)
     await photos.async_setup()
-    await photos.async_scan(coordinator.data.people)
+    await photos.async_sync(coordinator.data.people)
+
+    async def _sync_photos() -> None:
+        if coordinator.data and await photos.async_sync(coordinator.data.people):
+            coordinator.async_update_listeners()
+
+    entry.async_on_unload(
+        coordinator.async_add_listener(lambda: hass.async_create_task(_sync_photos(), eager_start=False))
+    )
 
     punch_clock = PunchClock(hass, entry, coordinator, photos)
     hub = dr.async_get(hass).async_get_or_create(

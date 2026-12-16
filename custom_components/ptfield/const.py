@@ -13,11 +13,10 @@ CONF_API_KEY = "api_key"
 # Dashboard cards and images shipped with the integration (frontend/).
 STATIC_URL = f"/{DOMAIN}_static"
 CARDS_URL = f"{STATIC_URL}/ptfield-cards.js"
-CARDS_VERSION = "0.1.0"  # bump with the JS so browsers fetch the new file
+CARDS_VERSION = "0.2.0"  # bump with the JS so browsers fetch the new file
 
 # Options
-CONF_PINS = "pins"  # {employee_id: "1234"}
-CONF_GENDERS = "genders"  # {employee_id: "male" | "female"} for the placeholder avatar
+# PINs, photos and male/female are set in People on the time clock (each person can change their own PIN).
 CONF_KEYPAD_KIND = "keypad_kind"  # what a keypad clock-in records: office | shop
 CONF_SCAN_INTERVAL = "scan_interval"
 CONF_GPS_MAX_AGE = "gps_max_age"
@@ -49,6 +48,8 @@ MODE_WORKING = "working"
 MODE_EMPLOYEE = "employee"
 MODE_RESULT = "result"
 MODE_ERROR = "error"
+MODE_JOBS = "jobs"  # list of today's jobs and open tickets
+MODE_JOB = "job"  # one ticket, with "Clock in to #…"
 
 # Local photo override: /config/www/ptfield/<employee_id or first_last>.<ext>
 PHOTO_DIR = "ptfield"
@@ -73,7 +74,9 @@ KEYS = [
     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
     "back", "clear", "enter", "cancel",
     "clock_in", "clock_out", "lunch_start", "lunch_end", "open", "wake",
+    "jobs", "job_open", "job_back", "job_clock", "job_search",
 ]
+JOB_KEYS = ("jobs", "job_open", "job_back", "job_clock", "job_search")
 
 EVENT_PUNCH = f"{DOMAIN}_punch"  # a punch made from Home Assistant
 EVENT_PUNCH_FAILED = f"{DOMAIN}_punch_failed"

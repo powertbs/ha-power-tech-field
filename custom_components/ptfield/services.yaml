@@ -18,7 +18,7 @@ punch:
 
 keypad:
   name: Keypad press
-  description: Press a key on the kiosk. A full 4-digit PIN shows that employee's screen; clock_in / clock_out / lunch_start / lunch_end then punch them.
+  description: Press a key on the kiosk. A full 4-digit PIN (set in People on the time clock) shows that employee's screen; clock_in / clock_out / lunch_start / lunch_end then punch them; jobs / job_open / job_clock pick a ticket.
   fields:
     key:
       name: Key
@@ -26,7 +26,17 @@ keypad:
       example: "5"
       selector:
         select:
-          options: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "clear", "enter", "cancel", "clock_in", "clock_out", "lunch_start", "lunch_end", "open", "wake"]
+          options: ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "back", "clear", "enter", "cancel", "clock_in", "clock_out", "lunch_start", "lunch_end", "open", "wake", "jobs", "job_open", "job_back", "job_clock", "job_search"]
+    ticket_id:
+      name: Ticket
+      description: For job_open, the ticket to show.
+      selector:
+        text:
+    query:
+      name: Search
+      description: For job_search, what to look for (ticket #, customer, address).
+      selector:
+        text:
 
 clock_in:
   name: Clock in employee

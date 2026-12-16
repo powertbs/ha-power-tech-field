@@ -24,7 +24,6 @@ from .const import (
     ACTION_OUT,
     ACTION_TOGGLE,
     CONF_KEYPAD_KIND,
-    CONF_PINS,
     DEFAULT_KEYPAD_KIND,
     ERROR_DISPLAY_SECONDS,
     EVENT_KIOSK_IDLE,
@@ -38,6 +37,8 @@ from .const import (
     MODE_EMPLOYEE,
     MODE_ERROR,
     MODE_IDLE,
+    MODE_JOB,
+    MODE_JOBS,
     MODE_RESULT,
     MODE_TYPING,
     MODE_WORKING,
@@ -64,6 +65,22 @@ class PunchError(Exception):
 
 def _fmt_time(when: datetime | None) -> str:
     return dt_util.as_local(when).strftime("%I:%M %p").lstrip("0") if when else ""
+
+
+def _job(t: dict, scheduled: bool = False) -> dict[str, Any]:
+    """A ticket as the keypad shows it: number first, then title, customer and place."""
+    site = t.get("site") or {}
+    return {
+        "id": t.get("id"),
+        "number": t.get("number"),
+        "title": t.get("title"),
+        "customer": t.get("customer"),
+        "site": site.get("name") if isinstance(site, dict) else site,
+        "address": site.get("address") if isinstance(site, dict) else None,
+        "stage": t.get("stage"),
+        "scheduled": scheduled,
+        "distance": t.get("distanceMi"),
+    }
 
 
 def _fmt_hours(hours: float) -> str:
@@ -188,10 +205,6 @@ class PunchClock:
 
     # ----- helpers -----------------------------------------------------
 
-    def _pin_map(self) -> dict[str, str]:
-        pins: dict[str, str] = self.entry.options.get(CONF_PINS, {})
-        return {str(pin): str(eid) for eid, pin in pins.items() if pin}
-
     def _name(self, employee_id: str) -> str:
         data = self.coordinator.data
         person = data.people.get(employee_id) if data else None
@@ -217,19 +230,25 @@ class PunchClock:
             return 0
         return int(remaining) + 1
 
-    def _check_pin(self, pin: str) -> str:
+    async def _check_pin(self, pin: str) -> dict[str, Any]:
+        """Ask the time clock whose PIN this is (PINs are set in People, or by each person)."""
         if locked := self._locked_seconds():
             raise PunchError(f"Too many wrong PINs — try again in {locked}s")
-        employee_id = self._pin_map().get(str(pin).strip())
-        if employee_id is None:
-            self._failed_attempts += 1
-            if self._failed_attempts >= MAX_FAILED_ATTEMPTS:
-                self._failed_attempts = 0
-                self._locked_until = dt_util.utcnow() + timedelta(seconds=LOCKOUT_SECONDS)
-            self.hass.bus.async_fire(EVENT_PUNCH_FAILED, {"reason": "invalid_pin"})
-            raise PunchError("PIN not recognized")
+        try:
+            found = await self.coordinator.api.check_pin(str(pin).strip())
+        except FieldError as err:
+            if err.code == "pin_not_found":
+                self._failed_attempts += 1
+                if self._failed_attempts >= MAX_FAILED_ATTEMPTS:
+                    self._failed_attempts = 0
+                    self._locked_until = dt_util.utcnow() + timedelta(seconds=LOCKOUT_SECONDS)
+                self.hass.bus.async_fire(EVENT_PUNCH_FAILED, {"reason": "invalid_pin"})
+                raise PunchError("PIN not recognized") from err
+            if err.code == "locked":
+                raise PunchError(str(err)) from err
+            raise PunchError(f"Can't reach the time clock ({err})") from err
         self._failed_attempts = 0
-        return employee_id
+        return found
 
     @staticmethod
     def _status_text(status: str, current: Entry | None) -> str:
@@ -250,8 +269,11 @@ class PunchClock:
 
     # ----- keypad ------------------------------------------------------
 
-    async def async_press(self, key: str) -> None:
+    async def async_press(self, key: str, ticket_id: str | None = None, query: str | None = None) -> None:
         """Handle one button press from the kiosk dashboard."""
+        if key in ("jobs", "job_open", "job_back", "job_clock", "job_search"):
+            await self._job_key(key, ticket_id, query)
+            return
         if key in ("clock_in", "clock_out", "lunch_start", "lunch_end"):
             action = {
                 "clock_in": ACTION_IN,
@@ -273,7 +295,7 @@ class PunchClock:
                 self._arm_idle_close()
             else:
                 self._cancel_idle_close()
-            if self.mode not in (MODE_WORKING, MODE_CHECKING, MODE_EMPLOYEE):
+            if self.mode not in (MODE_WORKING, MODE_CHECKING, MODE_EMPLOYEE, MODE_JOBS, MODE_JOB):
                 self._go_idle()
             return
         if self._popup_idle_close:
@@ -332,22 +354,28 @@ class PunchClock:
         else:
             self._set_screen(MODE_TYPING, "●" * len(self._buffer))
 
-    def _session(self, employee_id: str, status: str, current: Entry | None) -> dict[str, Any]:
+    def _session(self, employee_id: str, status: str, current: Entry | None, who: dict | None = None) -> dict[str, Any]:
         data = self.coordinator.data
         person = data.people.get(employee_id) if data else None
-        name = self._name(employee_id)
+        name = (who or {}).get("name") or self._name(employee_id)
         return {
             "employee_id": employee_id,
             "name": name,
-            "first_name": person.first_name if person else name,
+            "first_name": (who or {}).get("firstName") or (person.first_name if person else name),
+            "gender": (who or {}).get("gender") or (person.gender if person else None),
             "picture": self.photos.url(employee_id, person),
+            "jobs": None,
+            "jobs_query": "",
+            "jobs_allowed": None,
+            "ticket": None,
             "status": status,
             "on_the_clock": status in (STATUS_IN, STATUS_BREAK),
             "since": current.started.isoformat() if current and current.started else None,
             "job": current.label if current else None,
             "kind": current.kind if current else None,
             "hours_today": person.hours_today if person else None,
-            "status_text": self._status_text(status, current),
+                "status_text": self._status_text(status, current),
+            "ticket_id": (current.ticket or {}).get("id") if current else None,
         }
 
     async def _identify(self) -> None:
@@ -355,12 +383,15 @@ class PunchClock:
         self._clear_buffer()
         self._set_screen(MODE_CHECKING, "Checking…")
         try:
-            employee_id = self._check_pin(pin)
-            status, current = await self._status(employee_id)
+            found = await self._check_pin(pin)
         except PunchError as err:
             self._set_screen(MODE_ERROR, f"✖ {err}", ERROR_DISPLAY_SECONDS)
             return
-        self.session = self._session(employee_id, status, current)
+        who = found.get("employee") or {}
+        employee_id = str(who.get("id"))
+        status = str(found.get("status") or STATUS_OUT)
+        current = Entry.from_api(found.get("current"))
+        self.session = self._session(employee_id, status, current, who)
         self._cancel_idle_close()
         self._set_screen(MODE_EMPLOYEE, f"Hi {self.session['first_name']}!", SESSION_TIMEOUT)
 
@@ -403,7 +434,55 @@ class PunchClock:
 
     async def async_punch(self, pin: str, action: str = ACTION_TOGGLE) -> dict[str, Any]:
         """Identify the employee by PIN and punch in one step."""
-        return await self.async_punch_user(self._check_pin(pin), action, user=KIOSK_USER)
+        found = await self._check_pin(pin)
+        return await self.async_punch_user(str(found["employee"]["id"]), action, user=KIOSK_USER)
+
+    # ----- jobs on the keypad ------------------------------------------
+
+    async def _job_key(self, key: str, ticket_id: str | None, query: str | None) -> None:
+        """Jobs list -> open a ticket -> "Clock in to #…" (looking never clocks anyone in)."""
+        session = self.session
+        if session is None or self.mode not in (MODE_EMPLOYEE, MODE_JOBS, MODE_JOB):
+            return
+        api = self.coordinator.api
+        emp = session["employee_id"]
+        try:
+            if key == "job_back":
+                if self.mode == MODE_JOB:
+                    session["ticket"] = None
+                    self._set_screen(MODE_JOBS, "Pick a job", SESSION_TIMEOUT)
+                else:
+                    self._set_screen(MODE_EMPLOYEE, f"Hi {session['first_name']}!", SESSION_TIMEOUT)
+                return
+            if key in ("jobs", "job_search"):
+                session["jobs_query"] = (query or "").strip() if key == "job_search" else ""
+                self._set_screen(MODE_JOBS, "Loading jobs…", SESSION_TIMEOUT)
+                today = dt_util.now().date().isoformat()
+                visits = [] if session["jobs_query"] else await api.get_schedule(emp, today)
+                found = await api.get_tickets(emp, session["jobs_query"] or None)
+                scheduled = [_job(v["ticket"], scheduled=True) for v in visits if v.get("ticket")]
+                seen = {j["id"] for j in scheduled}
+                session["jobs"] = scheduled + [_job(t) for t in found.get("tickets") or [] if t.get("id") not in seen]
+                allowed = found.get("allowed") or {}
+                session["jobs_allowed"] = allowed.get("allOpen", True) is not False
+                self._set_screen(MODE_JOBS, "Pick a job", SESSION_TIMEOUT)
+                return
+            if key == "job_open" and ticket_id:
+                self._set_screen(MODE_JOB, "Loading…", SESSION_TIMEOUT)
+                t = await api.get_ticket(ticket_id)
+                session["ticket"] = {**_job(t), "description": t.get("description"), "contact": t.get("contact"),
+                                     "tasks": [{"name": x.get("name"), "done": x.get("done")} for x in t.get("tasks") or []]}
+                self._set_screen(MODE_JOB, f"#{t.get('number')}", SESSION_TIMEOUT)
+                return
+            if key == "job_clock" and session.get("ticket"):
+                t = session["ticket"]
+                self._set_screen(MODE_WORKING, "Working…")
+                result = await self.async_punch_user(emp, ACTION_IN, "ticket", None, KIOSK_USER, ticket_id=t["id"])
+                session.update(status=result["status"], on_the_clock=True, since=result["time"], job=result["job"],
+                               kind=result["kind"], status_text=result["message"], ticket=None, ticket_id=t["id"])
+                self._set_screen(MODE_RESULT, result["message"], RESULT_DISPLAY_SECONDS)
+        except (FieldError, PunchError) as err:
+            self._set_screen(MODE_ERROR, f"✖ {err}", ERROR_DISPLAY_SECONDS)
 
     async def async_punch_user(
         self,
@@ -412,6 +491,7 @@ class PunchClock:
         kind: str | None = None,
         ticket_ref: str | None = None,
         user: str | None = None,
+        ticket_id: str | None = None,
     ) -> dict[str, Any]:
         """Clock a known employee: in, out, toggle, lunch_start, lunch_end, or switch (kind given)."""
         name = self._name(employee_id)
@@ -426,9 +506,9 @@ class PunchClock:
                 if action == ACTION_IN:
                     kind = kind or self.entry.options.get(CONF_KEYPAD_KIND, DEFAULT_KEYPAD_KIND)
                     if status == STATUS_OUT:
-                        raw = await api.clock_in(emp, kind, ticket_ref, user)
-                    elif ticket_ref or kind != (current.kind if current else None):
-                        raw = await api.switch(emp, kind, ticket_ref, user)
+                        raw = await api.clock_in(emp, kind, ticket_ref, user, ticket_id)
+                    elif ticket_ref or ticket_id or kind != (current.kind if current else None):
+                        raw = await api.switch(emp, kind, ticket_ref, user, ticket_id)
                     else:
                         raise PunchError(f"{name} is already clocked in")
                 elif action == ACTION_OUT:

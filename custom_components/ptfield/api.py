@@ -98,17 +98,48 @@ class FieldApi:
     async def get_status(self, employee_id: str) -> dict:
         return await self._request("GET", "/api/clock/status", params={"employeeId": employee_id})
 
+    async def check_pin(self, pin: str) -> dict:
+        """Who has this keypad PIN (set in People on the time clock), and their status."""
+        return await self._request("POST", "/api/kiosk/pin", json_body={"pin": pin})
+
+    async def get_schedule(self, employee_id: str, day: str) -> list[dict]:
+        raw = await self._request("GET", f"/api/employees/{employee_id}/schedule", params={"from": day, "to": day})
+        return list(raw.get("visits") or [])
+
+    async def get_tickets(self, employee_id: str, query: str | None = None, limit: int = 40) -> dict:
+        params = {"employeeId": employee_id, "limit": str(limit)}
+        if query:
+            params["q"] = query
+        return await self._request("GET", "/api/tickets", params=params)
+
+    async def get_ticket(self, ticket_id: str) -> dict:
+        return await self._request("GET", f"/api/tickets/{ticket_id}")
+
+    async def get_photo(self, employee_id: str) -> tuple[bytes, str] | None:
+        """The person's photo from People, or None."""
+        try:
+            async with self._session.get(
+                f"{self.url}/api/employees/{employee_id}/photo",
+                headers=self._headers(),
+                timeout=aiohttp.ClientTimeout(total=30),
+            ) as resp:
+                if resp.status != 200:
+                    return None
+                return await resp.read(), resp.headers.get("content-type", "image/jpeg")
+        except (aiohttp.ClientError, asyncio.TimeoutError):
+            return None
+
     # ----- clocking ----------------------------------------------------
 
     async def _punch(self, path: str, employee: dict[str, str], user: str | None, **body: Any) -> dict:
         payload = {**employee, **{k: v for k, v in body.items() if v is not None}}
         return await self._request("POST", path, json_body=payload, user=user)
 
-    async def clock_in(self, employee: dict[str, str], kind: str, ticket_ref: str | None = None, user: str | None = None) -> dict:
-        return await self._punch("/api/clock/in", employee, user, kind=kind, ticketRef=ticket_ref)
+    async def clock_in(self, employee: dict[str, str], kind: str, ticket_ref: str | None = None, user: str | None = None, ticket_id: str | None = None) -> dict:
+        return await self._punch("/api/clock/in", employee, user, kind=kind, ticketRef=ticket_ref, ticketId=ticket_id)
 
-    async def switch(self, employee: dict[str, str], kind: str, ticket_ref: str | None = None, user: str | None = None) -> dict:
-        return await self._punch("/api/clock/switch", employee, user, kind=kind, ticketRef=ticket_ref)
+    async def switch(self, employee: dict[str, str], kind: str, ticket_ref: str | None = None, user: str | None = None, ticket_id: str | None = None) -> dict:
+        return await self._punch("/api/clock/switch", employee, user, kind=kind, ticketRef=ticket_ref, ticketId=ticket_id)
 
     async def clock_out(self, employee: dict[str, str], user: str | None = None) -> dict:
         return await self._punch("/api/clock/out", employee, user)

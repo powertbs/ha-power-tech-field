@@ -118,6 +118,8 @@ class FieldCoordinator(DataUpdateCoordinator[FieldData]):
             gps=gps,
             first_in=parse_time(raw.get("firstInToday")),
             hours_today=float(raw.get("hoursToday") or 0),
+            gender=raw.get("gender"),
+            photo_version=int(raw["photoVersion"]) if raw.get("photoVersion") else None,
         )
 
     async def _refresh_hours(self, now: datetime) -> None:

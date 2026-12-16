@@ -5,7 +5,7 @@
  *   type: custom:ptfield-time-clock-card   PIN keypad time clock (pop-up, or inline on a tablet)
  *   type: custom:ptfield-whos-in-card      who's on the clock right now
  */
-const CARDS_VERSION = "0.1.0";
+const CARDS_VERSION = "0.2.0";
 const SHIELD = "/ptfield_static/shield.png";
 const KIND_COLOR = { travel: "#E5A800", ticket: "#1F8A4C", office: "#111111", shop: "#111111", break: "#E8742A" };
 
@@ -241,6 +241,28 @@ const KIOSK_CSS = `
   button.cancel { grid-column: 1 / -1; height: 48px; font-size: 16px; background: #f2f2f2; color: #555; }
   button[disabled] { opacity: .3; pointer-events: none; }
   ha-icon { --mdc-icon-size: 24px; }
+  .avatar { overflow: hidden; padding: 0; }
+  .avatar svg { width: 100%; height: 100%; display: block; }
+  button.jobs { height: 52px; background: #fff; border: 2px solid #111; color: #111; font-size: 16px; font-weight: 800; }
+  .jhead { font-size: 18px; margin: 4px 0 10px; }
+  .search { display: flex; gap: 8px; margin-bottom: 10px; }
+  .search input { flex: 1; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 12px; border: 1px solid #ccc; }
+  .search button { height: 46px; width: 54px; font-size: 16px; }
+  .jlist { max-height: 46vh; overflow: auto; display: grid; gap: 8px; text-align: left; }
+  button.job { display: block; height: auto; text-align: left; padding: 10px 14px; font-size: 14px; font-weight: 400; background: #fff; border: 1px solid #ddd; }
+  .jn { font-size: 22px; font-weight: 800; }
+  .jn .tag { font-size: 11px; background: #1F8A4C; color: #fff; border-radius: 8px; padding: 2px 7px; margin-left: 8px; vertical-align: middle; }
+  .jn .stage { font-size: 11px; background: #eee; color: #555; border-radius: 8px; padding: 2px 7px; margin-left: 6px; vertical-align: middle; font-weight: 600; }
+  .jt { font-weight: 700; margin-top: 2px; }
+  .jc, .ja { color: #666; font-size: 13px; margin-top: 2px; }
+  .ticket { text-align: left; background: #f7f7f7; border-radius: 16px; padding: 14px 16px; max-height: 50vh; overflow: auto; }
+  .ticket .tn { font-size: 30px; font-weight: 800; }
+  .ticket .tt { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+  .ticket .sec { margin-top: 10px; font-size: 14px; }
+  .ticket .lbl { font-size: 11px; letter-spacing: .1em; color: #888; font-weight: 800; }
+  .ticket .desc { white-space: pre-wrap; color: #444; }
+  .ticket ul { margin: 4px 0 0; padding-left: 4px; list-style: none; }
+  .ticket li.done { color: #1F8A4C; }
 `;
 
 const DIALOG_CSS = `
@@ -340,9 +362,9 @@ class FieldTimeClockCard extends HTMLElement {
     return this._hass && this._hass.states[this._entityId];
   }
 
-  _key(key) {
+  _key(key, extra) {
     if (!this._hass) return;
-    this._hass.callService("ptfield", "keypad", { key }).catch((e) => console.error("ptfield keypad", e));
+    this._hass.callService("ptfield", "keypad", { key, ...(extra || {}) }).catch((e) => console.error("ptfield keypad", e));
   }
 
   /* ---------- tile / inline shell ---------- */
@@ -411,6 +433,7 @@ class FieldTimeClockCard extends HTMLElement {
     sr.getElementById("x").addEventListener("click", () => this._close(true));
     sr.getElementById("bg").addEventListener("click", (e) => e.target.id === "bg" && this._close(true));
     this._onKeydown = (e) => {
+      if (e.composedPath().some((n) => n.tagName === "INPUT")) return;
       if (/^[0-9]$/.test(e.key)) this._press(e.key);
       else if (e.key === "Backspace") this._press("back");
       else if (e.key === "Escape") this._close(true);
@@ -426,7 +449,7 @@ class FieldTimeClockCard extends HTMLElement {
   _close(userAction) {
     if (!this._dlg) return;
     const mode = this._state && this._state.state;
-    if (userAction && ["employee", "typing", "error"].includes(mode)) this._key("cancel");
+    if (userAction && ["employee", "jobs", "job", "typing", "error"].includes(mode)) this._key("cancel");
     clearTimeout(this._idleTimer);
     clearTimeout(this._resultTimer);
     window.removeEventListener("keydown", this._onKeydown);
@@ -441,7 +464,7 @@ class FieldTimeClockCard extends HTMLElement {
     if (this._config.inline || !secs) return;
     this._idleTimer = setTimeout(() => {
       const mode = this._state && this._state.state;
-      if (["employee", "working", "checking", "result"].includes(mode)) this._armIdle();
+      if (["employee", "jobs", "job", "working", "checking", "result"].includes(mode)) this._armIdle();
       else this._close(false);
     }, secs * 1000);
   }
@@ -451,14 +474,14 @@ class FieldTimeClockCard extends HTMLElement {
   _bindKiosk(root) {
     root.addEventListener("click", (e) => {
       const b = e.target.closest("button[data-key]");
-      if (b) this._press(b.dataset.key);
+      if (b) this._press(b.dataset.key, b.dataset.ticket ? { ticket_id: b.dataset.ticket } : undefined);
     });
   }
 
-  _press(key) {
-    haptic(["clock_in", "clock_out", "lunch_start", "lunch_end"].includes(key) ? "medium" : "light");
+  _press(key, extra) {
+    haptic(["clock_in", "clock_out", "lunch_start", "lunch_end", "job_clock"].includes(key) ? "medium" : "light");
     this._armIdle();
-    this._key(key);
+    this._key(key, extra);
   }
 
   _paintKiosk(force) {
@@ -466,6 +489,9 @@ class FieldTimeClockCard extends HTMLElement {
     if (!root || !this._hass) return;
     const st = this._state;
     if (!force && st === this._lastState) return;
+    const typing = root.querySelector && root.querySelector("#jq");
+    if (!force && typing && root.getRootNode().activeElement === typing && st && st.state === "jobs" && this._lastState && this._lastState.state === "jobs"
+      && JSON.stringify(st.attributes.jobs) === JSON.stringify(this._lastState.attributes.jobs)) { this._lastState = st; return; }
     this._lastState = st;
     const mode = st ? st.state : "unavailable";
     const k = st ? st.attributes : {};
@@ -488,7 +514,9 @@ class FieldTimeClockCard extends HTMLElement {
       const initials = name.split(" ").map((p) => p[0] || "").join("").slice(0, 2).toUpperCase();
       const photo = k.picture
         ? `<img class="photo" src="${esc(k.picture)}" alt="">`
-        : `<div class="initials">${esc(initials)}</div>`;
+        : k.gender
+          ? `<div class="photo avatar">${avatarSvg(k.gender)}</div>`
+          : `<div class="initials">${esc(initials)}</div>`;
       const status = k.status || "out";
       const fg = mode === "working" ? "#333" : status === "in" ? "#1F8A4C" : status === "break" ? "#C75B12" : "#BC1E24";
       const text = mode === "working" ? "Working…" : esc(k.status_text || "").split(" · ").join("<br>");
@@ -514,8 +542,55 @@ class FieldTimeClockCard extends HTMLElement {
         ${mode === "result" ? "" : `
         <div class="acts">
           ${acts}
+          <button class="jobs wide" data-key="jobs" ${dis}><ha-icon icon="mdi:clipboard-text-outline"></ha-icon>${status === "out" ? "Clock in to a job…" : "Switch to a job…"}</button>
           <button class="cancel" data-key="cancel" ${dis}>Cancel</button>
         </div>`}`;
+      return;
+    }
+
+    if (mode === "jobs") {
+      const jobs = Array.isArray(k.jobs) ? k.jobs : null;
+      const row = (j) => `
+        <button class="job" data-key="job_open" data-ticket="${esc(j.id)}">
+          <div class="jn">#${esc(j.number)}${j.scheduled ? '<span class="tag">Today</span>' : ""}${j.stage ? `<span class="stage">${esc(j.stage)}</span>` : ""}</div>
+          <div class="jt">${esc(j.title || "")}</div>
+          <div class="jc">${esc(j.customer || "")}${j.site && j.site !== j.customer ? " · " + esc(j.site) : ""}</div>
+          ${j.address ? `<div class="ja">📍 ${esc(j.address)}</div>` : ""}
+        </button>`;
+      const list = !jobs
+        ? `<div class="msg busy">Loading jobs…</div>`
+        : jobs.length
+          ? jobs.map(row).join("")
+          : `<div class="msg">${k.jobs_query ? "No tickets match." : "No jobs for you today."}</div>`;
+      root.innerHTML = `
+        <div class="jhead"><b>${esc(k.first_name || "")}</b>, pick a job</div>
+        ${k.jobs_allowed === false ? "" : `<form class="search" id="jsearch"><input id="jq" placeholder="Ticket #, customer or address" value="${esc(k.jobs_query || "")}" autocomplete="off"><button type="submit" aria-label="Search"><ha-icon icon="mdi:magnify"></ha-icon></button></form>`}
+        <div class="jlist">${list}</div>
+        <div class="acts"><button class="cancel" data-key="job_back">Back</button></div>`;
+      const f = root.querySelector("#jsearch");
+      if (f) f.addEventListener("submit", (e) => { e.preventDefault(); this._key("job_search", { query: root.querySelector("#jq").value }); });
+      return;
+    }
+
+    if (mode === "job") {
+      const t = k.ticket;
+      if (!t) { root.innerHTML = `<div class="msg busy">Loading…</div>`; return; }
+      const here = k.ticket_id && k.ticket_id === t.id;
+      const c = t.contact || {};
+      const tasks = (t.tasks || []).map((x) => `<li class="${x.done ? "done" : ""}">${x.done ? "✔" : "○"} ${esc(x.name)}</li>`).join("");
+      root.innerHTML = `
+        <div class="ticket">
+          <div class="tn">#${esc(t.number)}</div>
+          <div class="tt">${esc(t.title || "")}</div>
+          <div class="sec"><div class="lbl">LOCATION</div><b>${esc(t.site || t.customer || "")}</b>${t.address ? `<div>${esc(t.address)}</div>` : ""}</div>
+          ${c.name || c.phone ? `<div class="sec"><div class="lbl">CONTACT</div><b>${esc(c.name || "")}</b>${c.phone ? `<div>${esc(c.phone)}</div>` : ""}</div>` : ""}
+          ${t.description ? `<div class="sec desc">${esc(t.description).slice(0, 600)}</div>` : ""}
+          ${tasks ? `<div class="sec"><div class="lbl">TASKS</div><ul>${tasks}</ul></div>` : ""}
+        </div>
+        <div class="acts">
+          ${here ? `<div class="wide msg">You're on this job now.</div>` : `<button class="cin wide" data-key="job_clock"><ha-icon icon="mdi:login"></ha-icon>${k.status === "out" ? "Clock in to" : "Switch to"} #${esc(t.number)}</button>`}
+          <button class="cancel" data-key="job_back">Back to the list</button>
+        </div>`;
       return;
     }
 

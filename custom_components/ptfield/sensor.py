@@ -7,7 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_GENDERS, STATUS_BREAK, STATUS_IN, STATUS_OUT
+from .const import STATUS_BREAK, STATUS_IN, STATUS_OUT
 from .coordinator import FieldCoordinator
 from .data import FieldConfigEntry, WeekHours
 from .entity import FieldEmployeeEntity, add_employee_entities, hub_device
@@ -210,7 +210,6 @@ class ClockedInSensor(CoordinatorEntity[FieldCoordinator], SensorEntity):
     @property
     def extra_state_attributes(self) -> dict:
         photos = self._entry.runtime_data.photos
-        genders: dict[str, str] = self._entry.options.get(CONF_GENDERS, {})
         employees = []
         for p in self.coordinator.data.on_the_clock:
             cur = p.current
@@ -222,7 +221,7 @@ class ClockedInSensor(CoordinatorEntity[FieldCoordinator], SensorEntity):
                     "first_name": p.first_name,
                     "company": p.company,
                     "picture": photos.url(p.id, p),
-                    "gender": genders.get(p.id),
+                    "gender": p.gender,
                     "status": p.status,
                     "kind": cur.kind if cur else None,
                     "job": cur.label if cur else None,
@@ -301,6 +300,12 @@ class KioskSensor(_PunchClockSensor):
             "since": s.get("since"),
             "job": s.get("job"),
             "kind": s.get("kind"),
+            "gender": s.get("gender"),
+            "jobs": s.get("jobs"),
+            "jobs_query": s.get("jobs_query"),
+            "jobs_allowed": s.get("jobs_allowed"),
+            "ticket": s.get("ticket"),
+            "ticket_id": s.get("ticket_id"),
         }
 
 
