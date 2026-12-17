@@ -13,15 +13,17 @@ CONF_API_KEY = "api_key"
 # Dashboard cards and images shipped with the integration (frontend/).
 STATIC_URL = f"/{DOMAIN}_static"
 CARDS_URL = f"{STATIC_URL}/ptfield-cards.js"
-CARDS_VERSION = "0.2.0"  # bump with the JS so browsers fetch the new file
+CARDS_VERSION = "0.3.0"  # bump with the JS so browsers fetch the new file
 
 # Options
 # PINs, photos and male/female are set in People on the time clock (each person can change their own PIN).
 CONF_KEYPAD_KIND = "keypad_kind"  # what a keypad clock-in records: office | shop
+CONF_KEYPAD_JOBS = "keypad_jobs"  # let people clock in to a ticket on the keypad (off: Office only)
 CONF_SCAN_INTERVAL = "scan_interval"
 CONF_GPS_MAX_AGE = "gps_max_age"
 
 DEFAULT_KEYPAD_KIND = "office"
+DEFAULT_KEYPAD_JOBS = False
 DEFAULT_SCAN_INTERVAL = 60  # seconds; the live feed refreshes sooner on every change
 DEFAULT_GPS_MAX_AGE = 120  # minutes
 

@@ -251,6 +251,11 @@ const KIOSK_CSS = `
   .jlist { max-height: 46vh; overflow: auto; display: grid; gap: 8px; text-align: left; }
   button.job { display: block; height: auto; text-align: left; padding: 10px 14px; font-size: 14px; font-weight: 400; background: #fff; border: 1px solid #ddd; }
   .jn { font-size: 22px; font-weight: 800; }
+  .sched { margin: 14px auto 0; max-width: 92%; text-align: left; background: rgba(255,255,255,0.7); border-radius: 14px; padding: 10px 14px; }
+  .sched .sh { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #6b6b6b; margin-bottom: 4px; }
+  .sched .si { font-size: 15px; color: #222; padding: 4px 0; }
+  .sched .si + .si { border-top: 1px solid rgba(0,0,0,0.07); }
+  .sched .sc { font-size: 13px; color: #6b6b6b; }
   .jn .tag { font-size: 11px; background: #1F8A4C; color: #fff; border-radius: 8px; padding: 2px 7px; margin-left: 8px; vertical-align: middle; }
   .jn .stage { font-size: 11px; background: #eee; color: #555; border-radius: 8px; padding: 2px 7px; margin-left: 6px; vertical-align: middle; font-weight: 600; }
   .jt { font-weight: 700; margin-top: 2px; }
@@ -532,17 +537,22 @@ class FieldTimeClockCard extends HTMLElement {
         acts = `<button class="lunch" data-key="lunch_start" ${dis}><ha-icon icon="mdi:food"></ha-icon>Lunch</button>
           <button class="cout" data-key="clock_out" ${dis}><ha-icon icon="mdi:logout"></ha-icon>Clock Out</button>`;
       }
+      const schedList = Array.isArray(k.schedule) ? k.schedule : [];
+      const sched = mode === "result" ? "" : `<div class="sched"><div class="sh">Today's schedule</div>${schedList.length
+        ? schedList.map((j) => `<div class="si"><b>#${esc(j.number)}</b> ${esc(j.title || "")}<div class="sc">${esc(j.customer || "")}${j.site && j.site !== j.customer ? " · " + esc(j.site) : ""}</div></div>`).join("")
+        : `<div class="sc">${Array.isArray(k.schedule) ? "Nothing scheduled today" : "…"}</div>`}</div>`;
       root.innerHTML = `
         <div class="screen ${status} ${mode === "result" ? "res" : ""}">
           ${photo}
           <div class="ename">${esc(name)}</div>
           ${clock}
           <div class="status" style="color:${fg}">${text}</div>
+          ${sched}
         </div>
         ${mode === "result" ? "" : `
         <div class="acts">
           ${acts}
-          <button class="jobs wide" data-key="jobs" ${dis}><ha-icon icon="mdi:clipboard-text-outline"></ha-icon>${status === "out" ? "Clock in to a job…" : "Switch to a job…"}</button>
+          ${k.keypad_jobs ? `<button class="jobs wide" data-key="jobs" ${dis}><ha-icon icon="mdi:clipboard-text-outline"></ha-icon>${status === "out" ? "Clock in to a job…" : "Switch to a job…"}</button>` : ""}
           <button class="cancel" data-key="cancel" ${dis}>Cancel</button>
         </div>`}`;
       return;

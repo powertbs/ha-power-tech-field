@@ -76,10 +76,11 @@ Open your dashboard → **✏️ Edit** → **+ Add card** → search **Power Te
 A button that opens the PIN keypad in a pop-up.
 
 - **On the PIN screen:** the shield, a big clock, and 4 dots that fill as digits are typed.
-- **Employee screen:** photo, name and status ("You are clocked IN · since 8:58 AM · Office"), with the buttons that apply:
+- **Employee screen:** photo, name, status ("You are clocked IN · since 8:58 AM · Office") and **today's schedule** (the tickets they're scheduled on, shown only), with the buttons that apply:
   - clocked out: **Clock In**
   - working: **Lunch** and **Clock Out**
   - on lunch: **End lunch** and **Clock Out**
+- **Clock In records the office** (or shop, in General settings). Clocking in to a ticket from the keypad is off by default; turn on **"Let people clock in to a ticket on the keypad"** in General settings to show a **Clock in to a job…** button.
 - **After a punch:** a confirmation, then the pop-up closes by itself.
 - **When nobody is using it:** the pop-up closes after 8 seconds untouched.
 - **Keyboard:** a physical keyboard works too: digits, Backspace, Esc.

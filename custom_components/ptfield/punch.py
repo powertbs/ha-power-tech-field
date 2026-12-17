@@ -23,7 +23,9 @@ from .const import (
     ACTION_LUNCH_START,
     ACTION_OUT,
     ACTION_TOGGLE,
+    CONF_KEYPAD_JOBS,
     CONF_KEYPAD_KIND,
+    DEFAULT_KEYPAD_JOBS,
     DEFAULT_KEYPAD_KIND,
     ERROR_DISPLAY_SECONDS,
     EVENT_KIOSK_IDLE,
@@ -272,7 +274,8 @@ class PunchClock:
     async def async_press(self, key: str, ticket_id: str | None = None, query: str | None = None) -> None:
         """Handle one button press from the kiosk dashboard."""
         if key in ("jobs", "job_open", "job_back", "job_clock", "job_search"):
-            await self._job_key(key, ticket_id, query)
+            if self.keypad_jobs:
+                await self._job_key(key, ticket_id, query)
             return
         if key in ("clock_in", "clock_out", "lunch_start", "lunch_end"):
             action = {
@@ -365,6 +368,8 @@ class PunchClock:
             "gender": (who or {}).get("gender") or (person.gender if person else None),
             "picture": self.photos.url(employee_id, person),
             "jobs": None,
+            "schedule": None,
+            "keypad_jobs": self.keypad_jobs,
             "jobs_query": "",
             "jobs_allowed": None,
             "ticket": None,
@@ -394,6 +399,25 @@ class PunchClock:
         self.session = self._session(employee_id, status, current, who)
         self._cancel_idle_close()
         self._set_screen(MODE_EMPLOYEE, f"Hi {self.session['first_name']}!", SESSION_TIMEOUT)
+        await self._load_schedule(self.session)
+
+    @property
+    def keypad_jobs(self) -> bool:
+        """Off (default): a keypad clock-in is Office only, and the ticket list is hidden."""
+        return bool(self.entry.options.get(CONF_KEYPAD_JOBS, DEFAULT_KEYPAD_JOBS))
+
+    async def _load_schedule(self, session: dict[str, Any]) -> None:
+        """Today's scheduled tickets for the person on screen (shown only, never clocked into from here)."""
+        try:
+            today = dt_util.now().date().isoformat()
+            visits = await self.coordinator.api.get_schedule(session["employee_id"], today)
+        except FieldError as err:
+            _LOGGER.debug("Could not load today's schedule: %s", err)
+            return
+        if self.session is not session:
+            return  # someone else is on screen by now
+        session["schedule"] = [_job(v["ticket"], scheduled=True) for v in visits if v.get("ticket")]
+        self._notify()
 
     def allowed(self, action: str) -> bool:
         """Which employee-screen buttons apply to the person on screen."""

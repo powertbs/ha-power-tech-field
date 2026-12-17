@@ -64,10 +64,12 @@
         "data": {
           "keypad_kind": "A keypad clock-in records",
           "scan_interval": "Also refresh every",
-          "gps_max_age": "Hide locations older than"
+          "gps_max_age": "Hide locations older than",
+          "keypad_jobs": "Let people clock in to a ticket on the keypad"
         },
         "data_description": {
-          "scan_interval": "Changes arrive right away over the live feed; this is a backup."
+          "scan_interval": "Changes arrive right away over the live feed; this is a backup.",
+          "keypad_jobs": "Off: Clock In on the keypad records the office (or shop) only. Today's scheduled tickets are still shown after the PIN."
         }
       }
     },

@@ -39,10 +39,12 @@ from .api import FieldApi, FieldAuthError, FieldError, normalize_url
 from .const import (
     CONF_API_KEY,
     CONF_GPS_MAX_AGE,
+    CONF_KEYPAD_JOBS,
     CONF_KEYPAD_KIND,
     CONF_SCAN_INTERVAL,
     CONF_URL,
     DEFAULT_GPS_MAX_AGE,
+    DEFAULT_KEYPAD_JOBS,
     DEFAULT_KEYPAD_KIND,
     DEFAULT_SCAN_INTERVAL,
     DOMAIN,
@@ -241,6 +243,7 @@ class FieldOptionsFlow(OptionsFlow):
                 data={
                     **opts,
                     CONF_KEYPAD_KIND: user_input[CONF_KEYPAD_KIND],
+                    CONF_KEYPAD_JOBS: bool(user_input.get(CONF_KEYPAD_JOBS, DEFAULT_KEYPAD_JOBS)),
                     CONF_SCAN_INTERVAL: int(user_input[CONF_SCAN_INTERVAL]),
                     CONF_GPS_MAX_AGE: int(user_input[CONF_GPS_MAX_AGE]),
                 }
@@ -256,6 +259,7 @@ class FieldOptionsFlow(OptionsFlow):
                         mode=SelectSelectorMode.DROPDOWN,
                     )
                 ),
+                vol.Required(CONF_KEYPAD_JOBS, default=opts.get(CONF_KEYPAD_JOBS, DEFAULT_KEYPAD_JOBS)): BooleanSelector(),
                 vol.Required(CONF_SCAN_INTERVAL, default=opts.get(CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL)): NumberSelector(
                     NumberSelectorConfig(min=15, max=900, step=5, unit_of_measurement="s", mode=NumberSelectorMode.BOX)
                 ),

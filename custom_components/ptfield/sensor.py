@@ -302,6 +302,8 @@ class KioskSensor(_PunchClockSensor):
             "kind": s.get("kind"),
             "gender": s.get("gender"),
             "jobs": s.get("jobs"),
+            "schedule": s.get("schedule"),
+            "keypad_jobs": s.get("keypad_jobs"),
             "jobs_query": s.get("jobs_query"),
             "jobs_allowed": s.get("jobs_allowed"),
             "ticket": s.get("ticket"),
