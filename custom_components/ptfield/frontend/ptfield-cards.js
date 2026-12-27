@@ -7,6 +7,8 @@
  */
 const CARDS_VERSION = "0.2.0";
 const SHIELD = "/ptfield_static/shield.png";
+// White shield for dark backgrounds (the round button icon)
+const SHIELD_WHITE = "/ptfield_static/shield-white.png";
 const KIND_COLOR = { travel: "#E5A800", ticket: "#1F8A4C", office: "#111111", shop: "#111111", break: "#E8742A" };
 
 const esc = (s) =>
@@ -151,7 +153,14 @@ class FieldWhosInCard extends HTMLElement {
           <div class="nm">${esc(first)}</div>
           <div class="nm">${last ? esc(last) : "&nbsp;"}</div>
           <div class="av" style="box-shadow:0 0 0 2px ${color}">${pic}<span class="dot" style="background:${color}"></span></div>
-          ${c.show_job ? `<div class="job ${where ? "" : "none"}" style="${e.kind === "ticket" ? "" : `color:${color === "#111111" ? "var(--wi-sub)" : color}`}">${esc(where || "On the clock")}</div>` : ""}
+          ${c.show_job ? (() => {
+            // "#2462 Q-rock Builders": the ticket number on its own line, the name under it
+            const m = String(where || "").match(/^(#\S+)\s+(.*)$/);
+            const style = e.kind === "ticket" ? "" : `color:${color === "#111111" ? "var(--wi-sub)" : color}`;
+            return m
+              ? `<div class="job num" style="${style}">${esc(m[1])}</div><div class="job" style="${style}">${esc(m[2])}</div>`
+              : `<div class="job ${where ? "" : "none"}" style="${style}">${esc(where || "On the clock")}</div>`;
+          })() : ""}
           ${c.show_time ? `<div class="in">In ${esc(fmtTime(e.first_in || e.since))}</div>` : ""}
         </div>`;
     };
@@ -193,6 +202,7 @@ const WHOS_IN_CSS = `
     background: #3ddc84; border: 2px solid var(--wi-dotborder); }
   .job, .in { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 10px; line-height: 1.3; }
   .job { color: var(--wi-job); }
+  .job.num { font-weight: 700; }
   .job.none, .in { color: var(--wi-sub); }
   .empty { padding: 18px 0; text-align: center; font-size: 14px; color: var(--wi-sub); }
 `;
@@ -400,7 +410,7 @@ class FieldTimeClockCard extends HTMLElement {
             .off .s { color: #888; }
           </style>
           <ha-card id="tile" role="button" tabindex="0">
-            <div class="b">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : `<img src="${SHIELD}" alt="">`}</div>
+            <div class="b">${c.icon ? `<ha-icon icon="${esc(c.icon)}"></ha-icon>` : `<img src="${SHIELD_WHITE}" alt="">`}</div>
             <div><div class="n">${esc(c.name)}</div><div class="s" id="sub"></div></div>
           </ha-card>`;
         const tile = this.shadowRoot.getElementById("tile");

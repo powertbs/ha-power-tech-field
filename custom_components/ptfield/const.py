@@ -13,7 +13,7 @@ CONF_API_KEY = "api_key"
 # Dashboard cards and images shipped with the integration (frontend/).
 STATIC_URL = f"/{DOMAIN}_static"
 CARDS_URL = f"{STATIC_URL}/ptfield-cards.js"
-CARDS_VERSION = "0.3.0"  # bump with the JS so browsers fetch the new file
+CARDS_VERSION = "0.4.1"  # bump with the JS so browsers fetch the new file
 
 # Options
 # PINs, photos and male/female are set in People on the time clock (each person can change their own PIN).
